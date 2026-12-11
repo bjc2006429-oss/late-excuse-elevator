@@ -1,33 +1,50 @@
-// Funniest One-Line Excuse for Being Late
-//
-// One deadpan excuse: three alarms set, clothes laid out, out the
-// door 20 minutes early — then half an hour stuck in an elevator
-// with a man reheating fish, a barking dog, and a toddler pressing
-// every button. All that preparation, and the morning still wins:
-// the numbers do the joke, 3 alarms and 20 minutes early against
-// 30 minutes lost to fish, barking, and button-mashing.
+// One-line late excuse — checks the line first, then writes it to entry.txt.
+// Runs on Node 22 using only the standard library. No network, no arguments, no stdin.
+
 import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { join } from "node:path";
 
-// The excuse. 186 characters, inside the 1-200 gate.
-const LINE =
-  "I set three alarms, laid out my clothes, and left 20 minutes " +
-  "early, then spent half an hour in the elevator with a man " +
-  "reheating fish, a barking dog, and a toddler pressing every button.";
+const EXCUSE =
+  "The elevator stopped between floors with a man rehearsing his wedding vows. I stayed to be polite. He's married now. I'm late.";
 
-// The gate: the entry must be 1 to 200 characters of real text.
-// The line above is 186 characters, so the gate passes with room
-// to spare and the program never exits on its own entry. A line
-// that is empty, whitespace only, or over the limit fails loudly
-// instead of writing a bad entry file.
-if (LINE.length < 1 || LINE.length > 200 || LINE.trim().length === 0) {
-  console.error(`entry is ${LINE.length} characters, must be 1-200`);
-  process.exit(1);
+const MIN_LENGTH = 1;
+const MAX_LENGTH = 200;
+
+function checkExcuse(text: string): void {
+  if (text.length < MIN_LENGTH || text.length > MAX_LENGTH) {
+    throw new Error(
+      `Excuse must be between ${MIN_LENGTH} and ${MAX_LENGTH} characters, got ${text.length}.`,
+    );
+  }
+  if (text.includes("\n") || text.includes("\r")) {
+    throw new Error("Excuse must be one line with no line breaks.");
+  }
+  const lowered = text.toLowerCase();
+  if (!lowered.includes("elevator")) {
+    throw new Error("The excuse has to mention the elevator.");
+  }
+  if (!lowered.includes("late")) {
+    throw new Error("Excuse must mention being late.");
+  }
+  if (!text.endsWith(".")) {
+    throw new Error("Excuse must end with a period.");
+  }
 }
 
-// The grader reads /output/entry.txt; a local run can point
-// MAKEFUN_OUTPUT at another path instead.
-const outPath = process.env.MAKEFUN_OUTPUT ?? "/output/entry.txt";
-mkdirSync(dirname(outPath), { recursive: true });
-writeFileSync(outPath, LINE, "utf8");
-console.log(LINE);
+function main(): void {
+  // Validate first so a bad line never reaches the output file.
+  checkExcuse(EXCUSE);
+  const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output/entry.txt";
+  const dir = outputDir.endsWith(".txt")
+    ? outputDir.slice(0, outputDir.lastIndexOf("/")) || "."
+    : outputDir;
+  const file = outputDir.endsWith(".txt")
+    ? outputDir
+    : join(outputDir, "entry.txt");
+  mkdirSync(dir === "" ? "." : dir, { recursive: true });
+  writeFileSync(file, EXCUSE + "\n", "utf8");
+  console.log(EXCUSE);
+  console.log(`Characters: ${EXCUSE.length}`);
+}
+
+main();
